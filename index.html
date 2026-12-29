@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IronPulse | Modern Workout Tracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js for Progress Visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Tone.js for Rest Timer Sound -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script src="js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 glass-card border-b border-white/5 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-dumbbell text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-extrabold tracking-tight text-white leading-none">IRON<span class="text-emerald-400">PULSE</span></h1>
+                    <p class="text-[11px] text-zinc-400 font-medium tracking-wider uppercase mt-0.5">Athletic Tracker</p>
+                </div>
+            </div>
+
+            <!-- Desktop Navigation Tabs -->
+            <nav class="hidden md:flex items-center gap-1 bg-surface-900/90 p-1 rounded-xl border border-white/5">
+                <button data-tab="dashboard" class="nav-btn active px-4 py-2 rounded-lg text-sm font-semibold transition-all text-white bg-surface-700 shadow-sm">
+                    <i class="fa-solid fa-chart-line mr-2 text-emerald-400"></i>Dashboard
+                </button>
+                <button data-tab="history" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-zinc-400 hover:text-white">
+                    <i class="fa-solid fa-clock-rotate-left mr-2"></i>History
+                </button>
+                <button data-tab="prs" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-zinc-400 hover:text-white">
+                    <i class="fa-solid fa-trophy mr-2"></i>PRs & Library
+                </button>
+            </nav>
+
+            <!-- Right Controls: Unit Toggle, Sync Status & Log Button -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Weight Unit Toggle -->
+                <button id="unitToggleBtn" onclick="toggleWeightUnit()" title="Toggle lbs / kg"
+                    class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface-850 border border-white/10 text-xs font-bold text-zinc-300 hover:text-white hover:border-emerald-500/40 transition-all">
+                    <span id="unitLabelLbs" class="text-emerald-400">LBS</span>
+                    <span class="text-zinc-600">/</span>
+                    <span id="unitLabelKg" class="text-zinc-500">KG</span>
+                </button>
+
+                <!-- Primary Log Workout Button -->
+                <button onclick="openWorkoutModal()" class="btn-glow bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 transition-all active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span class="hidden sm:inline">Log Workout</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-28 md:pb-12">
+
+        <!-- Persistent Sync Banner / Auth Info -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div>
+                <h2 id="pageTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Performance Dashboard</h2>
+                <p id="pageSubtitle" class="text-sm text-zinc-400 mt-1">Track your consistency, volume, and personal records.</p>
+            </div>
+            <div id="authStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface-850 border border-white/5 text-xs text-zinc-400">
+                <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="syncDot"></span>
+                <span id="syncText">Connecting to cloud...</span>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="tab-content active space-y-6">
+            <!-- Summary Stats Grid -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <!-- Stat 1: Total Workouts -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Total Workouts</span>
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/15 text-blue-400 flex items-center justify-center">
+                            <i class="fa-solid fa-calendar-check"></i>
+                        </div>
+                    </div>
+                    <div class="text-2xl sm:text-3xl font-extrabold text-white" id="statTotalWorkouts">0</div>
+                    <p class="text-xs text-zinc-500 mt-1">All-time sessions</p>
+                </div>
+
+                <!-- Stat 2: Total Volume Lifted -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Total Volume</span>
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-weight-hanging"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-white" id="statTotalVolume">0</span>
+                        <span class="text-xs font-bold text-emerald-400 unit-text">lbs</span>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">Cumulative load lifted</p>
+                </div>
+
+                <!-- Stat 3: Current Streak -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Current Streak</span>
+                        <div class="w-8 h-8 rounded-lg bg-orange-500/15 text-orange-400 flex items-center justify-center">
+                            <i class="fa-solid fa-fire"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-white" id="statStreak">0</span>
+                        <span class="text-xs font-bold text-orange-400">days</span>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">Keep the momentum!</p>
+                </div>
+
+                <!-- Stat 4: This Week -->
+                <div class="glass-card rounded-2xl p-4 sm:p-5 flex flex-col justify-between relative overflow-hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">This Week</span>
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-1.5">
+                        <span class="text-2xl sm:text-3xl font-extrabold text-white" id="statThisWeek">0</span>
+                        <span class="text-xs font-bold text-purple-400">sessions</span>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1">Last 7 days</p>
+                </div>
+            </div>
+
+            <!-- Charts & Quick Rest Timer Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Progress Chart Card -->
+                <div class="lg:col-span-2 glass-card rounded-2xl p-5 sm:p-6">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 class="text-base font-bold text-white">Training Volume Progress</h3>
+                            <p class="text-xs text-zinc-400">Total weight lifted per session over time</p>
+                        </div>
+                        <div class="flex items-center gap-1 bg-surface-900 p-1 rounded-lg border border-white/5">
+                            <button onclick="setChartMetric('volume')" id="chartBtnVolume" class="px-3 py-1 rounded-md text-xs font-semibold bg-surface-700 text-white transition-all">Volume</button>
+                            <button onclick="setChartMetric('duration')" id="chartBtnDuration" class="px-3 py-1 rounded-md text-xs font-semibold text-zinc-400 hover:text-white transition-all">Cardio (min)</button>
+                        </div>
+                    </div>
+                    <div class="relative w-full h-64 sm:h-72">
+                        <canvas id="progressChart"></canvas>
+                        <div id="chartEmptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center">
+                            <i class="fa-solid fa-chart-area text-4xl text-zinc-700 mb-3"></i>
+                            <p class="text-sm text-zinc-400 font-medium">Log your first workout to visualize progress</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Category Breakdown & Quick Rest Timer -->
+                <div class="space-y-6">
+                    <!-- Quick Rest Timer Widget -->
+                    <div class="glass-card rounded-2xl p-5 sm:p-6 border border-emerald-500/20 relative overflow-hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <i class="fa-solid fa-stopwatch text-emerald-400"></i>
+                                <h3 class="text-base font-bold text-white">Quick Rest Timer</h3>
+                            </div>
+                            <span id="timerStatusBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-800 text-zinc-400">Ready</span>
+                        </div>
+
+                        <!-- Digital Clock Display -->
+                        <div class="text-center my-3">
+                            <div id="timerDisplay" class="text-5xl font-extrabold tracking-tight text-white tabular-nums font-mono">01:30</div>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="w-full bg-surface-900 rounded-full h-1.5 mb-4 overflow-hidden">
+                            <div id="timerProgressBar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 100%"></div>
+                        </div>
+
+                        <!-- Quick Add Preset Buttons -->
+                        <div class="grid grid-cols-4 gap-2 mb-4">
+                            <button onclick="setTimer(30)" class="py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-zinc-300 transition-all">30s</button>
+                            <button onclick="setTimer(60)" class="py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-zinc-300 transition-all">60s</button>
+                            <button onclick="setTimer(90)" class="py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-zinc-300 transition-all">90s</button>
+                            <button onclick="setTimer(180)" class="py-1.5 rounded-lg bg-surface-800 hover:bg-surface-700 text-xs font-semibold text-zinc-300 transition-all">3m</button>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex items-center gap-2">
+                            <button id="timerStartPauseBtn" onclick="toggleTimer()" class="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-all flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-play"></i><span>Start</span>
+                            </button>
+                            <button onclick="addTimerSeconds(30)" title="Add 30 seconds" class="px-3 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-200 font-bold text-xs transition-all">
+                                +30s
+                            </button>
+                            <button onclick="resetTimer()" title="Reset timer" class="px-3 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-zinc-400 hover:text-white transition-all">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity Preview -->
+                    <div class="glass-card rounded-2xl p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-white">Recent Sessions</h3>
+                            <button onclick="switchTab('history')" class="text-xs text-emerald-400 hover:text-emerald-300 font-semibold">View All</button>
+                        </div>
+                        <div id="recentWorkoutsList" class="space-y-2.5">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== TAB 2: WORKOUT HISTORY ==================== -->
+        <section id="tab-history" class="tab-content space-y-5">
+            <!-- Filters & Search Bar -->
+            <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                    <input type="text" id="historySearch" oninput="renderHistory()" placeholder="Search workouts or exercises..."
+                        class="w-full bg-surface-900 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                </div>
+                <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0" id="categoryFilterPills">
+                    <button onclick="setHistoryFilter('All')" data-cat="All" class="cat-pill active whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-zinc-950 transition-all">All</button>
+                    <button onclick="setHistoryFilter('Strength')" data-cat="Strength" class="cat-pill whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-zinc-400 hover:text-white transition-all">Strength</button>
+                    <button onclick="setHistoryFilter('Cardio')" data-cat="Cardio" class="cat-pill whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-zinc-400 hover:text-white transition-all">Cardio</button>
+                    <button onclick="setHistoryFilter('HIIT')" data-cat="HIIT" class="cat-pill whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-zinc-400 hover:text-white transition-all">HIIT</button>
+                    <button onclick="setHistoryFilter('Mobility')" data-cat="Mobility" class="cat-pill whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold bg-surface-800 text-zinc-400 hover:text-white transition-all">Mobility</button>
+                </div>
+            </div>
+
+            <!-- History List Container -->
+            <div id="historyList" class="space-y-3">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- ==================== TAB 3: PRs & EXERCISE LIBRARY ==================== -->
+        <section id="tab-prs" class="tab-content space-y-6">
+            <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-sm"></i>
+                    <input type="text" id="prSearch" oninput="renderPRs()" placeholder="Filter exercises or personal records..."
+                        class="w-full bg-surface-900 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-emerald-500/60 transition-colors">
+                </div>
+                <div class="text-xs text-zinc-400 font-medium px-2">
+                    <i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i>Auto-calculated from logged workouts
+                </div>
+            </div>
+
+            <!-- PR Grid -->
+            <div id="prGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Mobile Bottom Navigation Bar -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 glass-card border-t border-white/10 px-2 py-2 flex items-center justify-around">
+        <button data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-emerald-400">
+            <i class="fa-solid fa-chart-line text-lg"></i>
+            <span class="text-[10px] font-bold">Dashboard</span>
+        </button>
+        <button data-tab="history" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-zinc-400">
+            <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+            <span class="text-[10px] font-bold">History</span>
+        </button>
+        <button data-tab="prs" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-zinc-400">
+            <i class="fa-solid fa-trophy text-lg"></i>
+            <span class="text-[10px] font-bold">PRs</span>
+        </button>
+    </nav>
+
+    <!-- ==================== MODAL: LOG / EDIT WORKOUT ==================== -->
+    <div id="workoutModal" class="fixed inset-0 z-50 hidden items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-surface-900 border border-white/10 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+            <!-- Modal Header -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-surface-850">
+                <div>
+                    <h3 id="modalTitle" class="text-lg font-extrabold text-white">Log New Workout</h3>
+                    <p class="text-xs text-zinc-400">Add exercises, sets, reps, weight or cardio duration</p>
+                </div>
+                <button onclick="closeWorkoutModal()" class="w-8 h-8 rounded-lg bg-surface-800 hover:bg-surface-700 text-zinc-400 hover:text-white flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body (Scrollable) -->
+            <form id="workoutForm" onsubmit="handleSaveWorkout(event)" class="flex-1 overflow-y-auto p-5 space-y-5">
+                <input type="hidden" id="editWorkoutId" value="">
+
+                <!-- Basic Info Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Workout Title *</label>
+                        <input type="text" id="workoutTitleInput" required placeholder="e.g., Push Day - Hypertrophy, Morning 5K Run"
+                            class="w-full bg-surface-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Date *</label>
+                        <input type="date" id="workoutDateInput" required
+                            class="w-full bg-surface-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Category</label>
+                        <select id="workoutCategoryInput" class="w-full bg-surface-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            <option value="Strength">Strength Training</option>
+                            <option value="Cardio">Cardio / Endurance</option>
+                            <option value="HIIT">HIIT / Conditioning</option>
+                            <option value="Mobility">Mobility / Yoga</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Exercises Section -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <label class="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Exercises</label>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="addExerciseRow('strength')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25 border border-emerald-500/30 transition-all">
+                                <i class="fa-solid fa-dumbbell mr-1"></i>+ Strength
+                            </button>
+                            <button type="button" onclick="addExerciseRow('cardio')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-blue-500/15 text-blue-400 hover:bg-blue-500/25 border border-blue-500/30 transition-all">
+                                <i class="fa-solid fa-person-running mr-1"></i>+ Cardio
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="exercisesContainer" class="space-y-3">
+                        <!-- Dynamic exercise rows go here -->
+                    </div>
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <label class="block text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-1.5">Session Notes (Optional)</label>
+                    <textarea id="workoutNotesInput" rows="2" placeholder="How did you feel? Energy level, form cues..."
+                        class="w-full bg-surface-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+                </div>
+
+                <!-- Modal Footer Actions -->
+                <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
+                    <button type="button" onclick="closeWorkoutModal()" class="px-4 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-sm font-semibold text-zinc-300 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveWorkoutBtn" class="btn-glow px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-check"></i><span>Save Workout</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRM DELETE ==================== -->
+    <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="bg-surface-900 border border-white/10 rounded-2xl w-full max-w-sm p-6 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/15 text-red-400 flex items-center justify-center mx-auto mb-4 text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">Delete Workout?</h3>
+            <p class="text-sm text-zinc-400 mb-6">This action cannot be undone. All exercises and stats from this session will be removed.</p>
+            <div class="flex items-center gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 py-2.5 rounded-xl bg-surface-800 hover:bg-surface-700 text-sm font-semibold text-zinc-300">Cancel</button>
+                <button id="confirmDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 text-white text-sm font-bold">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
