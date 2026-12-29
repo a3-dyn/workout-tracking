@@ -9,7 +9,7 @@ import { showToast } from './utils.js';
 let db = null;
 let auth = null;
 let currentUser = null;
-const appId = typeof __app_id !== 'undefined' ? __app_id : 'ironpulse-workout-tracker';
+const appId = typeof __app_id !== 'undefined' ? __app_id : 'workout-tracker';
 
 function getWorkoutsCollection() {
     return collection(db, 'artifacts', appId, 'users', currentUser.uid, 'workouts');
