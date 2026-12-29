@@ -1,7 +1,14 @@
 import { state } from './state.js';
 import { TAB_META } from './data.js';
 import { showToast } from './utils.js';
-import { initFirebase } from './firebase.js';
+import {
+    isConfigured,
+    isAuthenticated,
+    getSpreadsheetUrl,
+    signIn,
+    signOut,
+    loadWorkouts
+} from './google-sheets.js';
 import { setChartMetric } from './charts.js';
 import {
     refreshUI,
@@ -65,6 +72,103 @@ function setupTabs() {
     });
 }
 
+function updateAuthUI() {
+    const authGate = document.getElementById('authGate');
+    const appShell = document.getElementById('appShell');
+    const configWarning = document.getElementById('authConfigWarning');
+    const signInBtn = document.getElementById('googleSignInBtn');
+
+    if (!isConfigured()) {
+        configWarning.classList.remove('hidden');
+        signInBtn.disabled = true;
+        signInBtn.classList.add('opacity-50', 'cursor-not-allowed');
+    } else {
+        configWarning.classList.add('hidden');
+        signInBtn.disabled = false;
+        signInBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+    }
+
+    if (isAuthenticated()) {
+        authGate.classList.add('hidden');
+        authGate.classList.remove('flex');
+        appShell.classList.remove('hidden');
+        appShell.classList.add('flex');
+
+        const userName = document.getElementById('userName');
+        const userAvatar = document.getElementById('userAvatar');
+        userName.textContent = state.user.name || state.user.email;
+        if (state.user.picture) {
+            userAvatar.src = state.user.picture;
+            userAvatar.classList.remove('hidden');
+        } else {
+            userAvatar.classList.add('hidden');
+        }
+
+        const sheetLink = document.getElementById('openSheetLink');
+        const url = getSpreadsheetUrl();
+        if (url) {
+            sheetLink.href = url;
+            sheetLink.classList.remove('hidden');
+            sheetLink.classList.add('inline-flex');
+        } else {
+            sheetLink.classList.add('hidden');
+            sheetLink.classList.remove('inline-flex');
+        }
+    } else {
+        appShell.classList.add('hidden');
+        appShell.classList.remove('flex');
+        authGate.classList.remove('hidden');
+        authGate.classList.add('flex');
+    }
+}
+
+async function signInWithGoogle() {
+    const btn = document.getElementById('googleSignInBtn');
+    const errEl = document.getElementById('authError');
+    const originalHtml = btn.innerHTML;
+
+    errEl.classList.add('hidden');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Signing in...</span>';
+
+    try {
+        await signIn();
+        updateAuthUI();
+        refreshUI();
+        showToast('Signed in & synced with Google Sheets!', 'success');
+    } catch (err) {
+        console.error('Google Sign-In failed:', err);
+        errEl.textContent = err.message || 'Sign-in failed. Please try again.';
+        errEl.classList.remove('hidden');
+    } finally {
+        btn.disabled = !isConfigured();
+        btn.innerHTML = originalHtml;
+    }
+}
+
+function signOutGoogle() {
+    closeWorkoutModal();
+    closeDeleteModal();
+    signOut();
+    updateAuthUI();
+    showToast('Signed out', 'info');
+}
+
+async function syncFromSheets() {
+    if (!isAuthenticated()) return;
+    const icon = document.querySelector('#syncBtn i');
+    icon?.classList.add('fa-spin');
+    try {
+        await loadWorkouts();
+        refreshUI();
+        showToast('Synced with Google Sheets', 'success');
+    } catch {
+        // Error toast already shown by loadWorkouts
+    } finally {
+        icon?.classList.remove('fa-spin');
+    }
+}
+
 // Expose handlers used by inline HTML attributes
 Object.assign(window, {
     switchTab,
@@ -83,7 +187,10 @@ Object.assign(window, {
     setTimer,
     addTimerSeconds,
     resetTimer,
-    toggleTimer
+    toggleTimer,
+    signInWithGoogle,
+    signOutGoogle,
+    syncFromSheets
 });
 
 // Boot App
@@ -91,5 +198,5 @@ window.addEventListener('DOMContentLoaded', () => {
     setupTabs();
     setupDeleteConfirmation();
     updateTimerUI();
-    initFirebase(refreshUI);
+    updateAuthUI();
 });

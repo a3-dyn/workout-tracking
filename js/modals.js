@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { EXERCISE_SUGGESTIONS } from './data.js';
 import { formatWeight, showToast, escapeHtml } from './utils.js';
-import { isCloudSynced, saveWorkoutDoc, deleteWorkoutDoc } from './firebase.js';
+import { isAuthenticated, saveWorkout, deleteWorkout } from './google-sheets.js';
 import { refreshUI } from './views.js';
 
 export function openWorkoutModal(editId = null) {
@@ -140,25 +140,27 @@ export async function handleSaveWorkout(e) {
     const payload = { title, date, category, notes, exercises, updatedAt: Date.now() };
     if (!editId) payload.createdAt = Date.now();
 
+    if (!isAuthenticated()) {
+        showToast('Please sign in with Google first.', 'error');
+        return;
+    }
+
+    const saveBtn = document.getElementById('saveWorkoutBtn');
+    const originalBtnHtml = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Saving...</span>';
+
     try {
-        if (isCloudSynced()) {
-            await saveWorkoutDoc(editId, payload);
-            showToast(editId ? 'Workout updated!' : 'Workout logged & saved!', 'success');
-        } else {
-            if (editId) {
-                const idx = state.workouts.findIndex(w => w.id === editId);
-                if (idx !== -1) state.workouts[idx] = { ...state.workouts[idx], ...payload };
-                showToast('Workout updated (session mode)', 'success');
-            } else {
-                state.workouts.unshift({ id: 'local-' + Date.now(), ...payload });
-                showToast('Workout logged (session mode)', 'success');
-            }
-            refreshUI();
-        }
+        await saveWorkout(editId, payload);
+        showToast(editId ? 'Workout updated in Google Sheets!' : 'Workout saved to Google Sheets!', 'success');
+        refreshUI();
         closeWorkoutModal();
     } catch (err) {
         console.error(err);
-        showToast('Failed to save workout. Please try again.', 'error');
+        showToast(`Failed to save workout: ${err.message}`, 'error');
+    } finally {
+        saveBtn.disabled = false;
+        saveBtn.innerHTML = originalBtnHtml;
     }
 }
 
@@ -177,20 +179,27 @@ export function closeDeleteModal() {
 }
 
 export function setupDeleteConfirmation() {
-    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+    const confirmBtn = document.getElementById('confirmDeleteBtn');
+    confirmBtn.addEventListener('click', async () => {
         if (!state.workoutIdToDelete) return;
+        if (!isAuthenticated()) {
+            showToast('Please sign in with Google first.', 'error');
+            return;
+        }
+        const originalText = confirmBtn.textContent;
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = 'Deleting...';
         try {
-            if (isCloudSynced()) {
-                await deleteWorkoutDoc(state.workoutIdToDelete);
-            } else {
-                state.workouts = state.workouts.filter(w => w.id !== state.workoutIdToDelete);
-                refreshUI();
-            }
-            showToast('Workout deleted', 'info');
+            await deleteWorkout(state.workoutIdToDelete);
+            refreshUI();
+            showToast('Workout deleted from Google Sheets', 'info');
+            closeDeleteModal();
         } catch (err) {
             console.error(err);
-            showToast('Error deleting workout', 'error');
+            showToast(`Error deleting workout: ${err.message}`, 'error');
+        } finally {
+            confirmBtn.disabled = false;
+            confirmBtn.textContent = originalText;
         }
-        closeDeleteModal();
     });
 }
