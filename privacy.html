@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | WorkoutTracker</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="js/tailwind-config.js"></script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="min-h-screen flex flex-col selection:bg-brand-500 selection:text-white">
+
+    <header class="sticky top-0 z-30 glass-card border-b border-white/5 px-4 sm:px-6 lg:px-8 py-3.5">
+        <div class="max-w-3xl mx-auto flex items-center justify-between gap-4">
+            <a href="index.html" class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+                    <i class="fa-solid fa-dumbbell text-white text-base"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-white leading-none">WORKOUT<span class="text-emerald-400">TRACKER</span></h1>
+                    <p class="text-[10px] text-zinc-400 font-medium tracking-wider uppercase mt-0.5">Privacy Policy</p>
+                </div>
+            </a>
+            <a href="index.html" class="px-3.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-white/10 text-xs font-semibold text-zinc-200 transition-colors">
+                <i class="fa-solid fa-arrow-left mr-1.5"></i>Back to App
+            </a>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-6 py-8">
+        <article class="glass-card rounded-2xl p-6 sm:p-8 space-y-6 text-sm text-zinc-300 leading-relaxed">
+            <div class="border-b border-white/10 pb-5">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Privacy Policy</h2>
+                <p class="text-xs text-zinc-400 mt-1.5">Effective date: December 29, 2026</p>
+            </div>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">1. Overview</h3>
+                <p>
+                    WorkoutTracker is a client-side web application with no backend server. It does not collect, sell, rent, or transmit your personal data or workout logs to any developer-controlled server.
+                </p>
+            </section>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">2. Information Accessed via Google Sign-In</h3>
+                <p>When you sign in with Google, WorkoutTracker requests the following limited OAuth scopes:</p>
+                <ul class="list-disc list-inside space-y-1.5 text-zinc-400 pl-1">
+                    <li><code class="text-emerald-400 text-xs">openid</code>, <code class="text-emerald-400 text-xs">email</code>, and <code class="text-emerald-400 text-xs">profile</code> — used only to display your name, email address, and profile picture in the app and to associate the cached spreadsheet ID with your account.</li>
+                    <li><code class="text-emerald-400 text-xs">https://www.googleapis.com/auth/drive.file</code> — used only to create, find, read, and update the <strong class="text-zinc-200">WorkoutTracker Data</strong> Google Sheet created by this app. WorkoutTracker cannot access any other files in your Google Drive.</li>
+                </ul>
+            </section>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">3. How Your Data Is Stored</h3>
+                <ul class="list-disc list-inside space-y-1.5 text-zinc-400 pl-1">
+                    <li>Your workouts and exercises are stored exclusively in your own Google Sheet inside your personal Google Drive.</li>
+                    <li>Your browser's <code class="text-zinc-200 text-xs">localStorage</code> caches only the ID of your WorkoutTracker spreadsheet (keyed by your email address) for faster reconnection.</li>
+                    <li>Your Google OAuth access token is held in browser memory only and is cleared when you sign out or reload the page.</li>
+                    <li>WorkoutTracker does not use cookies for advertising, analytics, or cross-site tracking.</li>
+                </ul>
+            </section>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">4. Data Sharing &amp; Google API Limited Use</h3>
+                <p>
+                    WorkoutTracker does not share, transfer, or sell your Google user data to third parties. Its use and transfer of information received from Google APIs adheres to the
+                    <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 underline">Google API Services User Data Policy</a>,
+                    including the Limited Use requirements.
+                </p>
+                <p class="text-zinc-400">
+                    The web app loads standard static frontend assets from third-party CDNs (Google Fonts, Google Identity Services, Tailwind CSS, Font Awesome, Chart.js, and Tone.js). Those services receive normal HTTP request metadata such as your IP address when your browser downloads those assets.
+                </p>
+            </section>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">5. Managing &amp; Deleting Your Data</h3>
+                <p>You stay in complete control of your data at all times:</p>
+                <ul class="list-disc list-inside space-y-1.5 text-zinc-400 pl-1">
+                    <li><strong class="text-zinc-200">Delete workout data:</strong> Edit or delete the <strong class="text-zinc-200">WorkoutTracker Data</strong> spreadsheet directly in your Google Drive.</li>
+                    <li><strong class="text-zinc-200">Revoke app access:</strong> Remove WorkoutTracker from your
+                        <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 underline">Google Account permissions</a>.
+                    </li>
+                    <li><strong class="text-zinc-200">Clear cached sheet ID:</strong> Clear this site's data / <code class="text-zinc-200 text-xs">localStorage</code> in your browser settings.</li>
+                </ul>
+            </section>
+
+            <section class="space-y-2">
+                <h3 class="text-base font-bold text-white">6. Contact</h3>
+                <p>
+                    If you have questions about this policy, please open an issue on the
+                    <a href="https://github.com/a3-dyn/workout-tracking/issues" target="_blank" rel="noopener noreferrer" class="text-emerald-400 hover:text-emerald-300 underline">WorkoutTracker GitHub repository</a>.
+                </p>
+            </section>
+        </article>
+    </main>
+
+</body>
+</html>
