@@ -3,9 +3,10 @@ import { state } from './state.js';
 import { showToast } from './utils.js';
 
 const SCOPES = [
+    'openid',
+    'email',
+    'profile',
     'https://www.googleapis.com/auth/drive.file',
-    'https://www.googleapis.com/auth/userinfo.profile',
-    'https://www.googleapis.com/auth/userinfo.email',
 ].join(' ');
 
 const WORKOUTS_SHEET = 'Workouts';
@@ -84,7 +85,8 @@ function ensureTokenClient() {
         callback: (response) => {
             if (response.error) {
                 if (pendingToken) {
-                    pendingToken.reject(new Error(response.error_description || response.error));
+                    const detail = response.error_description || response.error;
+                    pendingToken.reject(new Error(`Google OAuth error: ${detail}`));
                     pendingToken = null;
                 }
                 return;
@@ -98,10 +100,16 @@ function ensureTokenClient() {
             }
         },
         error_callback: (err) => {
+            console.error('GIS error_callback:', err);
             if (pendingToken) {
-                const msg = err?.type === 'popup_closed'
-                    ? 'Sign-in cancelled.'
-                    : 'Google Sign-In popup was blocked or failed.';
+                let msg = 'Google Sign-In failed.';
+                if (err?.type === 'popup_closed') {
+                    msg = 'Sign-in popup was closed before completing.';
+                } else if (err?.type === 'popup_failed_to_open') {
+                    msg = 'Sign-in popup was blocked by your browser. Allow popups for this site and try again.';
+                } else if (err?.message || err?.type) {
+                    msg = `Google Sign-In error (${err.type || 'unknown'}): ${err.message || 'check browser console for details.'}`;
+                }
                 pendingToken.reject(new Error(msg));
                 pendingToken = null;
             }
@@ -130,13 +138,14 @@ async function googleFetch(url, options = {}, retried = false) {
     if (!accessToken || Date.now() >= tokenExpiresAt) {
         await requestAccessToken('');
     }
+    const headers = {
+        Authorization: `Bearer ${accessToken}`,
+        ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(options.headers || {}),
+    };
     const res = await fetch(url, {
         ...options,
-        headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'Content-Type': 'application/json',
-            ...(options.headers || {}),
-        },
+        headers,
     });
 
     if (res.status === 401 && !retried) {
@@ -267,8 +276,13 @@ export async function signIn() {
         throw new Error('Google Client ID is not configured yet. Update js/config.js first.');
     }
 
-    await waitForGoogleIdentity();
-    // Interactive sign-in so the user can choose their Google account
+    // Call requestAccessToken synchronously inside the click gesture when GIS is already loaded
+    // so browsers do not block the OAuth popup.
+    if (!window.google?.accounts?.oauth2) {
+        await waitForGoogleIdentity();
+        throw new Error('Google Sign-In finished loading — please click "Sign in with Google" again.');
+    }
+
     await requestAccessToken('select_account');
 
     const profile = await fetchUserProfile();
