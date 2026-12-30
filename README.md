@@ -1,6 +1,6 @@
 # WorkoutTracker
 
-Track workouts, training volume, cardio duration, and personal records. Requires Google Sign-In and stores your data privately in a Google Sheet (`WorkoutTracker Data`) in your own Google Drive.
+Explore trainer-led workout plans with guided exercise cues and muscle targeting, then track training volume, cardio duration, and personal records. Requires Google Sign-In and stores your data privately in a Google Sheet (`WorkoutTracker Data`) in your own Google Drive.
 
 ## Setup (Google Sign-In & Sheets)
 
