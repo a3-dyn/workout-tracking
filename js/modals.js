@@ -1,7 +1,7 @@
 import { state } from './state.js';
 import { EXERCISE_SUGGESTIONS } from './data.js';
 import { formatWeight, showToast, escapeHtml } from './utils.js';
-import { isAuthenticated, saveWorkout, deleteWorkout } from './google-sheets.js';
+import { isAuthenticated, isDevMode, saveWorkout, deleteWorkout } from './google-sheets.js';
 import { refreshUI } from './views.js';
 
 export function openWorkoutModal(editId = null) {
@@ -152,7 +152,8 @@ export async function handleSaveWorkout(e) {
 
     try {
         await saveWorkout(editId, payload);
-        showToast(editId ? 'Workout updated in Google Sheets!' : 'Workout saved to Google Sheets!', 'success');
+        const dest = isDevMode() ? 'local storage (dev)' : 'Google Sheets';
+        showToast(editId ? `Workout updated in ${dest}!` : `Workout saved to ${dest}!`, 'success');
         refreshUI();
         closeWorkoutModal();
     } catch (err) {
@@ -192,7 +193,8 @@ export function setupDeleteConfirmation() {
         try {
             await deleteWorkout(state.workoutIdToDelete);
             refreshUI();
-            showToast('Workout deleted from Google Sheets', 'info');
+            const dest = isDevMode() ? 'local storage (dev)' : 'Google Sheets';
+            showToast(`Workout deleted from ${dest}`, 'info');
             closeDeleteModal();
         } catch (err) {
             console.error(err);

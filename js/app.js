@@ -4,6 +4,9 @@ import { showToast } from './utils.js';
 import {
     isConfigured,
     isAuthenticated,
+    isDevMode,
+    shouldAutoEnableDevMode,
+    enableDevMode,
     getSpreadsheetUrl,
     signIn,
     signOut,
@@ -161,7 +164,7 @@ async function syncFromSheets() {
     try {
         await loadWorkouts();
         refreshUI();
-        showToast('Synced with Google Sheets', 'success');
+        showToast(isDevMode() ? 'Reloaded local dev data' : 'Synced with Google Sheets', 'success');
     } catch {
         // Error toast already shown by loadWorkouts
     } finally {
@@ -198,5 +201,11 @@ window.addEventListener('DOMContentLoaded', () => {
     setupTabs();
     setupDeleteConfirmation();
     updateTimerUI();
+    if (shouldAutoEnableDevMode() && enableDevMode()) {
+        updateAuthUI();
+        refreshUI();
+        showToast('Local Dev Mode active (stored in localStorage)', 'info');
+        return;
+    }
     updateAuthUI();
 });

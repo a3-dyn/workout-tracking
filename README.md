@@ -34,6 +34,14 @@ python -m http.server 5500
 
 Then open `http://localhost:5500` in your browser.
 
+To skip Google OAuth during local development, append `?dev=1`:
+
+```
+http://localhost:5500/?dev=1
+```
+
+This only activates on `localhost`, `127.0.0.1`, or `[::1]` and stores workouts (seeded with demo data) in `localStorage`. It is ignored on deployed hosts like GitHub Pages.
+
 ## Google Sheet Structure
 
 On first login, the app creates a spreadsheet named `WorkoutTracker Data` with two tabs:

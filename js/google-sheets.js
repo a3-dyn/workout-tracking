@@ -1,6 +1,10 @@
 import { GOOGLE_CONFIG } from './config.js';
+import { getDemoWorkouts } from './data.js';
 import { state } from './state.js';
 import { showToast } from './utils.js';
+
+const DEV_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const DEV_STORAGE_KEY = 'workouttracker_dev_workouts';
 
 const SCOPES = [
     'openid',
@@ -21,6 +25,7 @@ let tokenClient = null;
 let accessToken = null;
 let tokenExpiresAt = 0;
 let pendingToken = null;
+let devMode = false;
 
 // Track previously fetched row counts so trailing rows are cleared after writes
 let lastWorkoutRowCount = 0;
@@ -33,8 +38,61 @@ export function isConfigured() {
     );
 }
 
+export function isDevMode() {
+    return devMode;
+}
+
+export function shouldAutoEnableDevMode() {
+    const params = new URLSearchParams(window.location.search);
+    return DEV_HOSTS.has(window.location.hostname) && params.get('dev') === '1';
+}
+
 export function isAuthenticated() {
-    return Boolean(accessToken && state.user && state.spreadsheetId);
+    return devMode || Boolean(accessToken && state.user && state.spreadsheetId);
+}
+
+function sortWorkouts(workouts) {
+    return workouts.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+}
+
+function loadDevWorkouts() {
+    let workouts = null;
+    try {
+        const raw = localStorage.getItem(DEV_STORAGE_KEY);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) workouts = parsed;
+        }
+    } catch {
+        workouts = null;
+    }
+
+    if (!workouts) {
+        workouts = getDemoWorkouts();
+        localStorage.setItem(DEV_STORAGE_KEY, JSON.stringify(workouts));
+    }
+
+    state.workouts = sortWorkouts(workouts);
+    setSyncStatus('dev', 'Local Dev Mode');
+}
+
+function saveDevWorkouts(nextWorkouts) {
+    localStorage.setItem(DEV_STORAGE_KEY, JSON.stringify(nextWorkouts));
+    state.workouts = nextWorkouts;
+    setSyncStatus('dev', 'Local Dev Mode');
+}
+
+export function enableDevMode() {
+    if (!shouldAutoEnableDevMode()) return false;
+    devMode = true;
+    state.user = {
+        name: 'Local Dev',
+        email: 'dev@localhost',
+        picture: '',
+    };
+    state.spreadsheetId = null;
+    loadDevWorkouts();
+    return true;
 }
 
 export function getSpreadsheetUrl() {
@@ -52,6 +110,7 @@ function setSyncStatus(mode, text) {
         synced: 'w-2 h-2 rounded-full bg-emerald-400',
         syncing: 'w-2 h-2 rounded-full bg-amber-400 animate-pulse',
         error: 'w-2 h-2 rounded-full bg-red-400',
+        dev: 'w-2 h-2 rounded-full bg-blue-400',
     };
     dot.className = dotClasses[mode] || dotClasses.syncing;
     label.textContent = text;
@@ -299,6 +358,7 @@ export async function signIn() {
 
 export function signOut() {
     const tokenToRevoke = accessToken;
+    devMode = false;
     accessToken = null;
     tokenExpiresAt = 0;
     state.user = null;
@@ -313,6 +373,10 @@ export function signOut() {
 }
 
 export async function loadWorkouts() {
+    if (devMode) {
+        loadDevWorkouts();
+        return;
+    }
     if (!state.spreadsheetId) return;
     setSyncStatus('syncing', 'Syncing with Sheets...');
 
@@ -482,7 +546,12 @@ export async function saveWorkout(editId, payload) {
     } else {
         nextWorkouts = [{ id: generateWorkoutId(), ...payload }, ...state.workouts];
     }
-    nextWorkouts.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+    sortWorkouts(nextWorkouts);
+
+    if (devMode) {
+        saveDevWorkouts(nextWorkouts);
+        return;
+    }
 
     try {
         await persistAllWorkouts(nextWorkouts);
@@ -494,6 +563,10 @@ export async function saveWorkout(editId, payload) {
 
 export async function deleteWorkout(workoutId) {
     const nextWorkouts = state.workouts.filter(w => w.id !== workoutId);
+    if (devMode) {
+        saveDevWorkouts(nextWorkouts);
+        return;
+    }
     try {
         await persistAllWorkouts(nextWorkouts);
     } catch (err) {
