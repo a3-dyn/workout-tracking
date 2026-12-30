@@ -76,6 +76,9 @@
                 <button data-tab="dashboard" class="nav-btn active px-4 py-2 rounded-lg text-sm font-semibold transition-all text-white bg-surface-700 shadow-sm">
                     <i class="fa-solid fa-chart-line mr-2 text-emerald-400"></i>Dashboard
                 </button>
+                <button data-tab="guide" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-zinc-400 hover:text-white">
+                    <i class="fa-solid fa-dumbbell mr-2"></i>Trainer
+                </button>
                 <button data-tab="history" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all text-zinc-400 hover:text-white">
                     <i class="fa-solid fa-clock-rotate-left mr-2"></i>History
                 </button>
@@ -280,6 +283,11 @@
             </div>
         </section>
 
+        <!-- ==================== TAB 2: TRAINER WORKOUTS ==================== -->
+        <section id="tab-guide" class="tab-content space-y-6">
+            <div id="guideContainer"></div>
+        </section>
+
         <!-- ==================== TAB 2: WORKOUT HISTORY ==================== -->
         <section id="tab-history" class="tab-content space-y-5">
             <!-- Filters & Search Bar -->
@@ -330,6 +338,10 @@
         <button data-tab="dashboard" class="mobile-nav-btn active flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-emerald-400">
             <i class="fa-solid fa-chart-line text-lg"></i>
             <span class="text-[10px] font-bold">Dashboard</span>
+        </button>
+        <button data-tab="guide" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-zinc-400">
+            <i class="fa-solid fa-dumbbell text-lg"></i>
+            <span class="text-[10px] font-bold">Trainer</span>
         </button>
         <button data-tab="history" class="mobile-nav-btn flex flex-col items-center gap-1 px-4 py-1.5 rounded-xl text-zinc-400">
             <i class="fa-solid fa-clock-rotate-left text-lg"></i>

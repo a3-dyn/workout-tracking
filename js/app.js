@@ -36,6 +36,20 @@ import {
     resetTimer,
     toggleTimer
 } from './timer.js';
+import {
+    initGuide,
+    selectGuideWorkout,
+    nextGuideWorkout,
+    prevGuideWorkout,
+    startGuidedWorkout,
+    exitGuidedWorkout,
+    selectGuideExercise,
+    nextGuideExercise,
+    prevGuideExercise,
+    toggleExerciseComplete,
+    startRestFromGuide,
+    logGuideWorkout
+} from './guide.js';
 
 function switchTab(tabName) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
@@ -187,6 +201,17 @@ Object.assign(window, {
     handleSaveWorkout,
     promptDeleteWorkout,
     closeDeleteModal,
+    selectGuideWorkout,
+    nextGuideWorkout,
+    prevGuideWorkout,
+    startGuidedWorkout,
+    exitGuidedWorkout,
+    selectGuideExercise,
+    nextGuideExercise,
+    prevGuideExercise,
+    toggleExerciseComplete,
+    startRestFromGuide,
+    logGuideWorkout,
     setTimer,
     addTimerSeconds,
     resetTimer,
@@ -201,6 +226,7 @@ window.addEventListener('DOMContentLoaded', () => {
     setupTabs();
     setupDeleteConfirmation();
     updateTimerUI();
+    initGuide();
     if (shouldAutoEnableDevMode() && enableDevMode()) {
         updateAuthUI();
         refreshUI();

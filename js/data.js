@@ -8,6 +8,7 @@ export const EXERCISE_SUGGESTIONS = [
 
 export const TAB_META = {
     dashboard: { title: 'Performance Dashboard', sub: 'Track your consistency, volume, and personal records.' },
+    guide: { title: 'Trainer Workouts', sub: 'Explore guided training plans, exercise cues, and muscle targets.' },
     history: { title: 'Workout History', sub: 'Browse, filter, edit, or review your past training sessions.' },
     prs: { title: 'Personal Records & Library', sub: 'Your all-time best lifts automatically calculated from history.' }
 };

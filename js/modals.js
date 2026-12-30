@@ -33,6 +33,17 @@ export function openWorkoutModal(editId = null) {
     modal.classList.add('flex');
 }
 
+export function openWorkoutModalWithTemplate(template) {
+    openWorkoutModal();
+    document.getElementById('workoutTitleInput').value = template.title;
+    document.getElementById('workoutCategoryInput').value = template.category;
+    document.getElementById('workoutNotesInput').value = template.notes;
+
+    const container = document.getElementById('exercisesContainer');
+    container.innerHTML = '';
+    template.exercises.forEach(exercise => addExerciseRow(exercise.type || 'strength', exercise));
+}
+
 export function closeWorkoutModal() {
     const modal = document.getElementById('workoutModal');
     modal.classList.add('hidden');
